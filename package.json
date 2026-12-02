@@ -2,12 +2,14 @@
   "name": "full-stack-event-project",
   "version": "0.1.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
+"scripts": {
+  "dev": "next dev",
+  "build": "next build",
+  "start": "next start",
+  "server": "node server/index.js",
+  "server:dev": "nodemon server/index.js",
+  "lint": "eslint"
+},
   "dependencies": {
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
