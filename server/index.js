@@ -45,11 +45,11 @@ async function connectToMongoDB() {
 
     const db = client.db("travel-events");
 
-    // Collections
+// Collections
     const usersCollection = db.collection("users");
+    const eventsCollection = db.collection("events");
 
-    return { db, usersCollection };
-
+    return { db, usersCollection, eventsCollection };
   } catch (error) {
     console.error("MongoDB connection failed:", error);
     throw error;
@@ -78,12 +78,9 @@ app.get("/", (req, res) => {
 
 app.get("/users", async (req, res) => {
   try {
-    const users = await app.locals.usersCollection
-      .find()
-      .toArray();
+    const users = await app.locals.usersCollection.find().toArray();
 
     res.status(200).json(users);
-
   } catch (error) {
     res.status(500).json({
       message: "Failed to fetch users",
@@ -96,77 +93,80 @@ app.get("/users", async (req, res) => {
 // 9. USERS API - GET SINGLE USER
 // ==========================================
 
-app.get("/users/:id", async (req, res) => {
+// GET ALL UPCOMING EVENTS
+app.get("/events", async (req, res) => {
   try {
-    const { id } = req.params;
+    const limit = Number(req.query.limit) || 0;
 
-    if (!isValidObjectId(id)) {
-      return res.status(400).json({
-        message: "Invalid user ID",
-      });
-    }
+    const events = await app.locals.eventsCollection
+      .find({
+        startDate: { $gte: new Date().toISOString().split("T")[0] },
+      })
+      .sort({ startDate: 1 })
+      .limit(limit)
+      .toArray();
 
-    const query = { _id: new ObjectId(id) };
-
-    const result = await app.locals.usersCollection.findOne(query);
-
-    if (!result) {
-      return res.status(404).json({
-        message: "User not found",
-      });
-    }
-
-    res.status(200).json(result);
-
+    res.status(200).json(events);
   } catch (error) {
     res.status(500).json({
-      message: "Failed to fetch user",
+      message: "Failed to fetch events",
       error: error.message,
     });
   }
 });
 
 // ==========================================
-// 10. USERS API - CREATE USER
+// 10. EVENTS API - CREATE EVENT
 // ==========================================
 
-app.post("/users", async (req, res) => {
+app.post("/events", async (req, res) => {
   try {
-    const data = req.body;
+    const eventData = req.body;
 
-    if (!data || typeof data !== "object" || Array.isArray(data)) {
+    if (
+      !eventData.title ||
+      !eventData.country ||
+      !eventData.location ||
+      !eventData.startDate ||
+      !eventData.endDate ||
+      !eventData.eventType ||
+      !eventData.thumbnail ||
+      !eventData.description
+    ) {
       return res.status(400).json({
-        message: "Please provide valid user data",
+        message: "Please provide all required event information.",
       });
     }
 
-    const result = await app.locals.usersCollection.insertOne(data);
+    const result = await app.locals.eventsCollection.insertOne({
+      ...eventData,
+      createdAt: new Date(),
+    });
 
     res.status(201).json({
-      message: "User created successfully",
+      message: "Travel event created successfully!",
       insertedId: result.insertedId,
     });
-
   } catch (error) {
     res.status(500).json({
-      message: "Failed to create user",
+      message: "Failed to create travel event",
       error: error.message,
     });
   }
 });
 
 // ==========================================
-// 11. USERS API - UPDATE USER
+// 11. EVENTS API - UPDATE EVENT
 // ==========================================
 
-app.patch("/users/:id", async (req, res) => {
+app.patch("/events/:id", async (req, res) => {
   try {
     const { id } = req.params;
     const updatedData = req.body;
 
     if (!isValidObjectId(id)) {
       return res.status(400).json({
-        message: "Invalid user ID",
+        message: "Invalid event ID",
       });
     }
 
@@ -175,7 +175,9 @@ app.patch("/users/:id", async (req, res) => {
       typeof updatedData !== "object" ||
       Array.isArray(updatedData) ||
       Object.keys(updatedData).length === 0 ||
-      Object.keys(updatedData).some((key) => key.startsWith("$") || key === "_id")
+      Object.keys(updatedData).some(
+        (key) => key.startsWith("$") || key === "_id",
+      )
     ) {
       return res.status(400).json({
         message: "Please provide valid update data",
@@ -188,61 +190,59 @@ app.patch("/users/:id", async (req, res) => {
       $set: updatedData,
     };
 
-    const result = await app.locals.usersCollection.updateOne(
+    const result = await app.locals.eventsCollection.updateOne(
       filter,
-      updateDoc
+      updateDoc,
     );
 
     if (result.matchedCount === 0) {
       return res.status(404).json({
-        message: "User not found",
+        message: "Event not found",
       });
     }
 
     res.status(200).json({
-      message: "User updated successfully",
+      message: "Event updated successfully",
       modifiedCount: result.modifiedCount,
     });
-
   } catch (error) {
     res.status(500).json({
-      message: "Failed to update user",
+      message: "Failed to update event",
       error: error.message,
     });
   }
 });
 
 // ==========================================
-// 12. USERS API - DELETE USER
+// 12. EVENTS API - DELETE EVENT
 // ==========================================
 
-app.delete("/users/:id", async (req, res) => {
+app.delete("/events/:id", async (req, res) => {
   try {
     const { id } = req.params;
 
     if (!isValidObjectId(id)) {
       return res.status(400).json({
-        message: "Invalid user ID",
+        message: "Invalid event ID",
       });
     }
 
     const query = { _id: new ObjectId(id) };
 
-    const result = await app.locals.usersCollection.deleteOne(query);
+    const result = await app.locals.eventsCollection.deleteOne(query);
 
     if (result.deletedCount === 0) {
       return res.status(404).json({
-        message: "User not found",
+        message: "Event not found",
       });
     }
 
     res.status(200).json({
-      message: "User deleted successfully",
+      message: "Event deleted successfully",
     });
-
   } catch (error) {
     res.status(500).json({
-      message: "Failed to delete user",
+      message: "Failed to delete event",
       error: error.message,
     });
   }
@@ -254,16 +254,16 @@ app.delete("/users/:id", async (req, res) => {
 
 async function startServer() {
   try {
-    const { db, usersCollection } = await connectToMongoDB();
+    const { db, usersCollection, eventsCollection } = await connectToMongoDB();
 
     // Make database and collection accessible in routes
     app.locals.db = db;
     app.locals.usersCollection = usersCollection;
+    app.locals.eventsCollection = eventsCollection;
 
     app.listen(PORT, () => {
       console.log(`Travel Events Server running on port ${PORT}`);
     });
-
   } catch (error) {
     console.error("Server startup failed:", error);
     process.exit(1);

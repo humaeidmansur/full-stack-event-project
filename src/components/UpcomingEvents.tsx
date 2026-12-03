@@ -4,16 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, CalendarDays, ArrowRight } from "lucide-react";
-
-interface TravelEvent {
-  _id: string;
-  title: string;
-  country: string;
-  location: string;
-  startDate: string;
-  eventType: string;
-  thumbnail: string;
-}
+import { getUpcomingEvents, type TravelEvent } from "../lib/api";
 
 export default function UpcomingEvents() {
   const [events, setEvents] = useState<TravelEvent[]>([]);
@@ -23,18 +14,8 @@ export default function UpcomingEvents() {
   useEffect(() => {
     async function fetchEvents() {
       try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/events?limit=6`
-        );
-
-        if (!response.ok) {
-          throw new Error("Unable to load travel events.");
-        }
-
-        const data = await response.json();
-
-        // Supports either an array or { events: [...] } response.
-        setEvents(Array.isArray(data) ? data : data.events ?? []);
+        const data = await getUpcomingEvents();
+        setEvents(data);
       } catch (error) {
         setError(
           error instanceof Error ? error.message : "Something went wrong."
@@ -71,7 +52,7 @@ export default function UpcomingEvents() {
           </Link>
         </div>
 
-        {/* Loading */}
+        {/* Loading Skeleton */}
         {loading && (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((item) => (
@@ -83,7 +64,7 @@ export default function UpcomingEvents() {
           </div>
         )}
 
-        {/* Error */}
+        {/* Error Message */}
         {!loading && error && (
           <p className="rounded-lg bg-red-50 p-5 text-center text-red-600">
             {error}
@@ -111,7 +92,7 @@ export default function UpcomingEvents() {
                     alt={event.title}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="h-full w-full object-cover transition duration-500 hover:scale-105"
+                    className="object-cover transition duration-500 hover:scale-105"
                   />
 
                   <span className="absolute right-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-semibold text-teal-700 shadow">
@@ -146,6 +127,7 @@ export default function UpcomingEvents() {
           </div>
         )}
 
+        {/* Mobile View All */}
         <Link
           href="/events"
           className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-teal-700 sm:hidden"
