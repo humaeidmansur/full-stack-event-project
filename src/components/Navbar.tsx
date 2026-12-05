@@ -1,9 +1,11 @@
+
 "use client";
 
 import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { useSession } from "../lib/auth-client";
 import { Send, Moon, Sun, Menu, X } from "lucide-react";
 
 const navLinks = [
@@ -16,14 +18,16 @@ const navLinks = [
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
-    () => false,
+    () => false
   );
 
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
+  const { data: session, isPending } = useSession();
 
   // Hide Navbar on Login page
   if (pathname === "/login") {
@@ -37,6 +41,7 @@ export default function Navbar() {
   return (
     <nav className="sticky top-0 z-50 border-b border-slate-200 bg-white transition-colors duration-300 dark:border-slate-700 dark:bg-slate-950">
       <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-5">
+
         {/* Mobile Menu + Logo */}
         <div className="flex items-center gap-3">
           <button
@@ -95,12 +100,14 @@ export default function Navbar() {
             )}
           </button>
 
-          <Link
-            href="/login"
-            className="rounded-lg bg-teal-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-teal-800"
-          >
-            Login
-          </Link>
+          {!isPending && (
+            <Link
+              href={session?.user ? "/dashboard" : "/login"}
+              className="rounded-lg bg-teal-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-teal-800"
+            >
+              {session?.user ? "Dashboard" : "Login"}
+            </Link>
+          )}
         </div>
 
         {/* Mobile Dropdown */}
