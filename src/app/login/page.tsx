@@ -66,6 +66,7 @@ export default function LoginPage() {
     });
   }
 
+  // Email Login and Registration
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -87,17 +88,17 @@ export default function LoginPage() {
           name: formData.name,
           email: formData.email,
           password: formData.password,
-          callbackURL: "/",
         });
 
         if (result.error) {
-          throw new Error(result.error.message || "Registration failed.");
+          throw new Error(
+            result.error.message || "Registration failed."
+          );
         }
       } else {
         const result = await authClient.signIn.email({
           email: formData.email,
           password: formData.password,
-          callbackURL: "/",
         });
 
         if (result.error) {
@@ -105,28 +106,42 @@ export default function LoginPage() {
         }
       }
 
-      router.push("/");
+      router.replace("/dashboard");
       router.refresh();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Something went wrong."
+        err instanceof Error
+          ? err.message
+          : "Something went wrong."
       );
     } finally {
       setLoading(false);
     }
   }
 
+  // Google Authentication
   async function handleGoogleLogin() {
     setError("");
     setGoogleLoading(true);
 
     try {
-      await authClient.signIn.social({
+      const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/",
+        callbackURL: "http://localhost:3000/dashboard",
       });
-    } catch {
-      setError("Google login failed. Please try again.");
+
+      if (result.error) {
+        throw new Error(
+          result.error.message || "Google login failed."
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Google login failed. Please try again."
+      );
+
       setGoogleLoading(false);
     }
   }
@@ -231,7 +246,7 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Error */}
+            {/* Error Message */}
             {error && (
               <div
                 role="alert"
@@ -241,7 +256,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* Form */}
+            {/* Email and Password Form */}
             <form onSubmit={handleSubmit} className="space-y-5">
               {mode === "register" && (
                 <div>
@@ -311,7 +326,11 @@ export default function LoginPage() {
                     }
                     className="text-slate-400 hover:text-slate-700"
                   >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    {showPassword ? (
+                      <EyeOff size={18} />
+                    ) : (
+                      <Eye size={18} />
+                    )}
                   </button>
                 </div>
 
@@ -351,13 +370,15 @@ export default function LoginPage() {
             {/* Divider */}
             <div className="my-7 flex items-center gap-4">
               <div className="h-px flex-1 bg-slate-200" />
+
               <span className="text-xs text-slate-400">
                 OR CONTINUE WITH
               </span>
+
               <div className="h-px flex-1 bg-slate-200" />
             </div>
 
-            {/* Google Login / Registration */}
+            {/* Google Login */}
             <button
               type="button"
               onClick={handleGoogleLogin}
@@ -365,6 +386,7 @@ export default function LoginPage() {
               className="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-200 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
             >
               <GoogleIcon />
+
               {googleLoading
                 ? "Connecting..."
                 : "Continue with Google"}

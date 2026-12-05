@@ -31,7 +31,9 @@ export default function RootLayout({
 
           {children}
 
-          <Footer />
+          <Suspense fallback={null}>
+            <Footer />
+          </Suspense>
         </Providers>
       </body>
     </html>

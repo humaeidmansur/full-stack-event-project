@@ -54,7 +54,7 @@ export default function Footer() {
             <Link href="/login" className="hover:text-teal-400">
               Login
             </Link>
-            <Link href="/register" className="hover:text-teal-400">
+            <Link href="/login" className="hover:text-teal-400">
               Register
             </Link>
             <Link href="/dashboard" className="hover:text-teal-400">

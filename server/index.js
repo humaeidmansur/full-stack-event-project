@@ -2,10 +2,12 @@
 // 1. IMPORTS
 // ==========================================
 
+import { toNodeHandler } from "better-auth/node";
 import express from "express";
 import cors from "cors";
 import { MongoClient, ObjectId } from "mongodb";
 import "dotenv/config";
+import { auth } from "../src/lib/auth.ts";
 
 // ==========================================
 // 2. EXPRESS CONFIGURATION
@@ -18,7 +20,19 @@ const PORT = process.env.PORT || 8000;
 // 3. MIDDLEWARE
 // ==========================================
 
-app.use(cors());
+app.use(
+  cors({
+    origin: "http://localhost:3000",
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
+
+// Better Auth handler
+app.all("/api/auth/{*any}", toNodeHandler(auth));
+
+// JSON middleware
 app.use(express.json());
 
 // ==========================================
@@ -45,7 +59,6 @@ async function connectToMongoDB() {
 
     const db = client.db("travel-events");
 
-// Collections
     const usersCollection = db.collection("users");
     const eventsCollection = db.collection("events");
 
@@ -90,10 +103,9 @@ app.get("/users", async (req, res) => {
 });
 
 // ==========================================
-// 9. USERS API - GET SINGLE USER
+// 9. EVENTS API - GET UPCOMING EVENTS
 // ==========================================
 
-// GET ALL UPCOMING EVENTS
 app.get("/events", async (req, res) => {
   try {
     const limit = Number(req.query.limit) || 0;
@@ -254,9 +266,9 @@ app.delete("/events/:id", async (req, res) => {
 
 async function startServer() {
   try {
-    const { db, usersCollection, eventsCollection } = await connectToMongoDB();
+    const { db, usersCollection, eventsCollection } =
+      await connectToMongoDB();
 
-    // Make database and collection accessible in routes
     app.locals.db = db;
     app.locals.usersCollection = usersCollection;
     app.locals.eventsCollection = eventsCollection;

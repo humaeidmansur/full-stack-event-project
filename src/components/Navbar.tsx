@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useTheme } from "next-themes";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Send, Moon, Sun, Menu, X } from "lucide-react";
@@ -16,8 +17,16 @@ const navLinks = [
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+ const mounted = useSyncExternalStore(
+  () => () => {},
+  () => true,
+  () => false
+);
+
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
+
+
 
   // Hide Navbar on Login page
   if (pathname === "/login") {
@@ -75,12 +84,17 @@ export default function Navbar() {
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle theme"
+            disabled={!mounted}
             className="rounded-full p-2 text-slate-700 transition hover:bg-slate-100 dark:text-white dark:hover:bg-slate-800"
           >
-            {theme === "dark" ? (
-              <Sun size={20} />
+            {mounted ? (
+              theme === "dark" ? (
+                <Sun size={20} />
+              ) : (
+                <Moon size={20} />
+              )
             ) : (
-              <Moon size={20} />
+              <span className="block h-5 w-5" />
             )}
           </button>
 
