@@ -3,15 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  LayoutDashboard,
-  PlusCircle,
-  CalendarDays,
-  Users,
-  User,
-  MapPin,
-  CheckCircle2,
-} from "lucide-react";
+import { CalendarDays, MapPin, LogOut, Loader2 } from "lucide-react";
 
 interface JoinedEvent {
   _id: string;
@@ -23,217 +15,218 @@ interface JoinedEvent {
   thumbnail: string;
 }
 
-const dashboardLinks = [
-  {
-    name: "Dashboard",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    name: "Create Event",
-    href: "/dashboard/create-event",
-    icon: PlusCircle,
-  },
-  {
-    name: "Manage Events",
-    href: "/dashboard/manage-events",
-    icon: CalendarDays,
-  },
-  {
-    name: "Joined Events",
-    href: "/dashboard/joined-events",
-    icon: Users,
-  },
-  {
-    name: "Profile",
-    href: "/dashboard/profile",
-    icon: User,
-  },
-];
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function JoinedEventsPage() {
   const [events, setEvents] = useState<JoinedEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [leavingId, setLeavingId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    async function fetchJoinedEvents() {
-      try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/joined-events`,
-          {
-            credentials: "include",
-            cache: "no-store",
-          }
+  async function fetchJoinedEvents() {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch(`${API_URL}/joined-events`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          response.status === 401
+            ? "Please log in to see your joined events."
+            : "Could not load joined events."
         );
+      }
+
+      const data = await response.json();
+      setEvents(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadJoinedEvents() {
+      try {
+        const response = await fetch(`${API_URL}/joined-events`, {
+          credentials: "include",
+          cache: "no-store",
+          signal: controller.signal,
+        });
 
         if (!response.ok) {
-          throw new Error("Failed to load your joined events.");
+          throw new Error(
+            response.status === 401
+              ? "Please log in to see your joined events."
+              : "Could not load joined events."
+          );
         }
 
-        const data = await response.json();
-
-        setEvents(Array.isArray(data) ? data : data.events || []);
-      } catch (error) {
-        setError(
-          error instanceof Error
-            ? error.message
-            : "Something went wrong."
-        );
+        setEvents(await response.json());
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : "Something went wrong.");
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }
 
-    fetchJoinedEvents();
+    loadJoinedEvents();
+    return () => controller.abort();
   }, []);
 
+  async function handleLeave(eventId: string) {
+    const confirmed = window.confirm(
+      "Are you sure you want to leave this travel event?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setLeavingId(eventId);
+
+      const response = await fetch(`${API_URL}/events/${eventId}/leave`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Could not leave this event.");
+      }
+
+      setEvents((previousEvents) =>
+        previousEvents.filter((event) => event._id !== eventId)
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setLeavingId(null);
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="flex min-h-[70vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
+      </main>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      <div className="mx-auto flex max-w-7xl">
-        {/* Dashboard Sidebar */}
-        <aside className="hidden min-h-screen w-64 shrink-0 border-r border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 md:block">
-          <h2 className="mb-8 text-xl font-extrabold text-slate-900 dark:text-white">
-            Dashboard
-          </h2>
+    <main className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-slate-950">
+      <div className="mx-auto max-w-5xl">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
+            My Joined Travel Events
+          </h1>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+            All the travel events you have joined.
+          </p>
+        </div>
 
-          <nav className="space-y-2">
-            {dashboardLinks.map((link) => {
-              const Icon = link.icon;
-              const active = link.href === "/dashboard/joined-events";
-
-              return (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold transition ${
-                    active
-                      ? "bg-teal-700 text-white dark:bg-teal-600"
-                      : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <Icon size={18} />
-                  {link.name}
-                </Link>
-              );
-            })}
-          </nav>
-        </aside>
-
-        {/* Main Content */}
-        <main className="min-w-0 flex-1 px-5 py-10 md:px-8">
-          {/* Page Heading */}
-          <div className="mb-8">
-            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white md:text-3xl">
-              My Joined Travel Events
-            </h1>
-
-            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-              All the travel events you have joined.
-            </p>
+        {error && (
+          <div className="rounded-lg bg-red-100 p-4 text-red-700 dark:bg-red-950 dark:text-red-300">
+            {error}
           </div>
+        )}
 
-          {/* Loading State */}
-          {loading && (
-            <div className="space-y-5">
-              {[1, 2].map((item) => (
-                <div
-                  key={item}
-                  className="h-36 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"
-                />
-              ))}
-            </div>
-          )}
+        {!error && events.length === 0 && (
+          <div className="rounded-xl border border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
+              You have not joined any events yet.
+            </h2>
+            <p className="mt-2 text-slate-500">
+              Explore upcoming travel events and join your next adventure.
+            </p>
+            <Link
+              href="/events"
+              className="mt-5 inline-flex rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white"
+            >
+              Explore Events
+            </Link>
+          </div>
+        )}
 
-          {/* Error State */}
-          {!loading && error && (
-            <div className="rounded-xl bg-red-50 p-6 text-center text-red-600 dark:bg-red-950/30 dark:text-red-300">
-              {error}
-            </div>
-          )}
-
-          {/* Empty State */}
-          {!loading && !error && events.length === 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white px-6 py-14 text-center dark:border-slate-800 dark:bg-slate-900">
-              <Users
-                size={42}
-                className="mx-auto mb-4 text-slate-400"
-              />
-
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                No Joined Events Yet
-              </h2>
-
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                Discover exciting destinations and join your first trip!
-              </p>
-
+        <div className="space-y-4">
+          {events.map((event) => (
+            <article
+              key={event._id}
+              className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row dark:border-slate-800 dark:bg-slate-900"
+            >
               <Link
-                href="/events"
-                className="mt-6 inline-block rounded-lg bg-teal-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-800"
+                href={`/events/${event._id}`}
+                className="relative h-48 w-full shrink-0 overflow-hidden rounded-lg sm:h-32 sm:w-48"
               >
-                Explore Travel Events
+                <Image
+                  src={event.thumbnail || "/images/event-placeholder.jpg"}
+                  alt={event.title}
+                  fill
+                  sizes="(max-width: 640px) 100vw, 192px"
+                  className="object-cover"
+                />
               </Link>
-            </div>
-          )}
 
-          {/* Joined Events */}
-          {!loading && !error && events.length > 0 && (
-            <div className="space-y-5">
-              {events.map((event) => (
-                <article
-                  key={event._id}
-                  className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900 sm:flex-row"
+              <div className="flex flex-1 flex-col justify-center">
+                <Link
+                  href={`/events/${event._id}`}
+                  className="text-lg font-bold text-slate-900 hover:text-teal-700 dark:text-white"
                 >
-                  {/* Event Image */}
-                  <div className="relative h-48 w-full shrink-0 overflow-hidden rounded-lg sm:h-32 sm:w-44">
-                    <Image
-                      src={event.thumbnail}
-                      alt={event.title}
-                      fill
-                      sizes="(max-width: 640px) 100vw, 176px"
-                      className="object-cover"
-                    />
-                  </div>
+                  {event.title}
+                </Link>
 
-                  {/* Event Information */}
-                  <div className="flex min-w-0 flex-1 flex-col justify-center">
-                    <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                      {event.title}
-                    </h2>
+                <p className="mt-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                  <MapPin size={16} />
+                  {event.location}, {event.country}
+                </p>
 
-                    <div className="mt-2 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                      <MapPin
-                        size={16}
-                        className="text-teal-700 dark:text-teal-400"
-                      />
-                      {event.location}, {event.country}
-                    </div>
+                <p className="mt-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                  <CalendarDays size={16} />
+                  {new Date(event.startDate).toLocaleDateString()} –{" "}
+                  {new Date(event.endDate).toLocaleDateString()}
+                </p>
 
-                    <div className="mt-2 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                      <CalendarDays
-                        size={16}
-                        className="text-teal-700 dark:text-teal-400"
-                      />
-                      {new Date(event.startDate).toLocaleDateString("en-GB")}
-                      {" - "}
-                      {new Date(event.endDate).toLocaleDateString("en-GB")}
-                    </div>
-                  </div>
+                <span className="mt-3 w-fit rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700 dark:bg-green-950 dark:text-green-300">
+                  Joined
+                </span>
+              </div>
 
-                  {/* Joined Status */}
-                  <div className="flex items-center sm:justify-end">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-green-100 px-4 py-2 text-sm font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                      <CheckCircle2 size={16} />
-                      Joined
-                    </span>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </main>
+              <div className="flex items-center">
+                <button
+                  type="button"
+                  onClick={() => handleLeave(event._id)}
+                  disabled={leavingId === event._id}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50 sm:w-auto dark:border-red-900 dark:hover:bg-red-950"
+                >
+                  {leavingId === event._id ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <LogOut size={16} />
+                  )}
+                  Leave Event
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {!error && events.length > 0 && (
+          <p className="mt-5 text-sm text-slate-500">
+            Total joined events: {events.length}
+          </p>
+        )}
       </div>
-    </div>
+    </main>
   );
 }

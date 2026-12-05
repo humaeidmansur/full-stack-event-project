@@ -30,7 +30,7 @@ app.use(
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-  }),
+  })
 );
 
 // Better Auth handler
@@ -100,7 +100,7 @@ async function requireAuth(req, res, next) {
   } catch (error) {
     console.error("Authentication error:", error);
 
-    res.status(401).json({
+    return res.status(401).json({
       message: "Authentication failed. Please log in again.",
     });
   }
@@ -160,7 +160,7 @@ app.get("/events", async (req, res) => {
 // 10. EVENTS API - CREATE EVENT
 // ==========================================
 
-app.post("/events", async (req, res) => {
+app.post("/events", requireAuth, async (req, res) => {
   try {
     const eventData = req.body;
 
@@ -172,24 +172,66 @@ app.post("/events", async (req, res) => {
       !eventData.endDate ||
       !eventData.eventType ||
       !eventData.thumbnail ||
-      !eventData.description
+      !eventData.description ||
+      !eventData.maxParticipants
     ) {
       return res.status(400).json({
         message: "Please provide all required event information.",
       });
     }
 
-    const result = await app.locals.eventsCollection.insertOne({
-      ...eventData,
+    const today = new Date().toISOString().split("T")[0];
+
+    if (eventData.startDate < today) {
+      return res.status(400).json({
+        message: "Events must have a future start date.",
+      });
+    }
+
+    if (eventData.endDate < eventData.startDate) {
+      return res.status(400).json({
+        message: "End date cannot be before start date.",
+      });
+    }
+
+    const maxParticipants = Number(eventData.maxParticipants);
+
+    if (!Number.isInteger(maxParticipants) || maxParticipants < 1) {
+      return res.status(400).json({
+        message: "Maximum participants must be a positive number.",
+      });
+    }
+
+    const newEvent = {
+      title: eventData.title,
+      country: eventData.country,
+      location: eventData.location,
+      startDate: eventData.startDate,
+      endDate: eventData.endDate,
+      eventType: eventData.eventType,
+      thumbnail: eventData.thumbnail,
+      description: eventData.description,
+      maxParticipants,
+
+      // Automatically identify the creator
+      createdBy: req.user.id,
+      creatorEmail: req.user.email,
+
+      // Store joined user IDs
       participants: [],
+
       createdAt: new Date(),
-    });
+    };
+
+    const result = await app.locals.eventsCollection.insertOne(newEvent);
 
     res.status(201).json({
       message: "Travel event created successfully!",
       insertedId: result.insertedId,
     });
   } catch (error) {
+    console.error("Create event error:", error);
+
     res.status(500).json({
       message: "Failed to create travel event",
       error: error.message,
@@ -198,7 +240,30 @@ app.post("/events", async (req, res) => {
 });
 
 // ==========================================
-// 11. JOIN EVENT
+// 11. GET MY CREATED EVENTS
+// ==========================================
+
+app.get("/my-events", requireAuth, async (req, res) => {
+  try {
+    const events = await app.locals.eventsCollection
+      .find({
+        createdBy: req.user.id,
+      })
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    res.status(200).json(events);
+  } catch (error) {
+    console.error("Fetch my events error:", error);
+
+    res.status(500).json({
+      message: "Failed to fetch your events.",
+    });
+  }
+});
+
+// ==========================================
+// 12. JOIN EVENT
 // ==========================================
 
 app.post("/events/:id/join", requireAuth, async (req, res) => {
@@ -214,8 +279,6 @@ app.post("/events/:id/join", requireAuth, async (req, res) => {
 
     const today = new Date().toISOString().split("T")[0];
 
-    // Atomically add the user if the event is available,
-    // the user has not already joined, and capacity remains.
     const result = await app.locals.eventsCollection.updateOne(
       {
         _id: new ObjectId(id),
@@ -232,7 +295,7 @@ app.post("/events/:id/join", requireAuth, async (req, res) => {
         $addToSet: {
           participants: userId,
         },
-      },
+      }
     );
 
     if (result.modifiedCount === 1) {
@@ -241,7 +304,6 @@ app.post("/events/:id/join", requireAuth, async (req, res) => {
       });
     }
 
-    // Find out why the join operation did not succeed.
     const event = await app.locals.eventsCollection.findOne({
       _id: new ObjectId(id),
     });
@@ -285,7 +347,7 @@ app.post("/events/:id/join", requireAuth, async (req, res) => {
 });
 
 // ==========================================
-// 12. GET JOINED EVENTS
+// 13. GET JOINED EVENTS
 // ==========================================
 
 app.get("/joined-events", requireAuth, async (req, res) => {
@@ -310,17 +372,61 @@ app.get("/joined-events", requireAuth, async (req, res) => {
 });
 
 // ==========================================
-// 13. EVENTS API - UPDATE EVENT
+// 14. LEAVE EVENT
 // ==========================================
 
-app.patch("/events/:id", async (req, res) => {
+app.delete("/events/:id/leave", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({
+        message: "Invalid event ID.",
+      });
+    }
+
+    const result = await app.locals.eventsCollection.updateOne(
+      {
+        _id: new ObjectId(id),
+        participants: req.user.id,
+      },
+      {
+        $pull: {
+          participants: req.user.id,
+        },
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).json({
+        message: "You have not joined this event or it does not exist.",
+      });
+    }
+
+    res.status(200).json({
+      message: "You successfully left this event.",
+    });
+  } catch (error) {
+    console.error("Leave event error:", error);
+
+    res.status(500).json({
+      message: "Failed to leave event.",
+    });
+  }
+});
+
+// ==========================================
+// 15. UPDATE EVENT
+// ==========================================
+
+app.patch("/events/:id", requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const updatedData = req.body;
 
     if (!isValidObjectId(id)) {
       return res.status(400).json({
-        message: "Invalid event ID",
+        message: "Invalid event ID.",
       });
     }
 
@@ -330,80 +436,119 @@ app.patch("/events/:id", async (req, res) => {
       Array.isArray(updatedData) ||
       Object.keys(updatedData).length === 0 ||
       Object.keys(updatedData).some(
-        (key) => key.startsWith("$") || key === "_id",
+        (key) =>
+          key.startsWith("$") ||
+          ["_id", "createdBy", "creatorEmail", "participants", "createdAt"].includes(key)
       )
     ) {
       return res.status(400).json({
-        message: "Please provide valid update data",
+        message: "Please provide valid update data.",
       });
     }
 
-    const filter = { _id: new ObjectId(id) };
+    const allowedFields = [
+      "title",
+      "country",
+      "location",
+      "startDate",
+      "endDate",
+      "eventType",
+      "thumbnail",
+      "description",
+      "maxParticipants",
+    ];
 
-    const updateDoc = {
-      $set: updatedData,
-    };
+    const hasInvalidField = Object.keys(updatedData).some(
+      (key) => !allowedFields.includes(key)
+    );
+
+    if (hasInvalidField) {
+      return res.status(400).json({
+        message: "One or more fields cannot be updated.",
+      });
+    }
+
+    if (
+      updatedData.maxParticipants !== undefined &&
+      (!Number.isInteger(Number(updatedData.maxParticipants)) ||
+        Number(updatedData.maxParticipants) < 1)
+    ) {
+      return res.status(400).json({
+        message: "Maximum participants must be a positive number.",
+      });
+    }
+
+    if (updatedData.maxParticipants !== undefined) {
+      updatedData.maxParticipants = Number(updatedData.maxParticipants);
+    }
 
     const result = await app.locals.eventsCollection.updateOne(
-      filter,
-      updateDoc,
+      {
+        _id: new ObjectId(id),
+        createdBy: req.user.id,
+      },
+      {
+        $set: updatedData,
+      }
     );
 
     if (result.matchedCount === 0) {
       return res.status(404).json({
-        message: "Event not found",
+        message: "Event not found or you are not allowed to update it.",
       });
     }
 
     res.status(200).json({
-      message: "Event updated successfully",
-      modifiedCount: result.modifiedCount,
+      message: "Event updated successfully.",
     });
   } catch (error) {
+    console.error("Update event error:", error);
+
     res.status(500).json({
-      message: "Failed to update event",
-      error: error.message,
+      message: "Failed to update event.",
     });
   }
 });
 
 // ==========================================
-// 14. EVENTS API - DELETE EVENT
+// 16. DELETE EVENT
 // ==========================================
 
-app.delete("/events/:id", async (req, res) => {
+app.delete("/events/:id", requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
 
     if (!isValidObjectId(id)) {
       return res.status(400).json({
-        message: "Invalid event ID",
+        message: "Invalid event ID.",
       });
     }
 
-    const query = { _id: new ObjectId(id) };
-
-    const result = await app.locals.eventsCollection.deleteOne(query);
+    const result = await app.locals.eventsCollection.deleteOne({
+      _id: new ObjectId(id),
+      createdBy: req.user.id,
+    });
 
     if (result.deletedCount === 0) {
       return res.status(404).json({
-        message: "Event not found",
+        message: "Event not found or you are not allowed to delete it.",
       });
     }
 
     res.status(200).json({
-      message: "Event deleted successfully",
+      message: "Event deleted successfully.",
     });
   } catch (error) {
+    console.error("Delete event error:", error);
+
     res.status(500).json({
-      message: "Failed to delete event",
-      error: error.message,
+      message: "Failed to delete event.",
     });
   }
 });
 
 // ==========================================
-// 15. START SERVER
+// 17. START SERVER
 // ==========================================
 
 async function startServer() {
@@ -425,7 +570,7 @@ async function startServer() {
 }
 
 // ==========================================
-// 16. RUN APPLICATION
+// 18. RUN APPLICATION
 // ==========================================
 
 startServer();
