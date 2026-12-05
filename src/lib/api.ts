@@ -1,31 +1,35 @@
 export interface TravelEvent {
-  _id: string;
-  title: string;
-  country: string;
-  location: string;
   startDate: string;
-  endDate: string;
-  eventType: string;
-  thumbnail: string;
-  description: string;
-  maxParticipants: number;
-  createdAt: string;
+  [key: string]: unknown;
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+export async function getAllUpcomingEvents(): Promise<TravelEvent[]> {
+  const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-export async function getUpcomingEvents(): Promise<TravelEvent[]> {
   if (!API_URL) {
     throw new Error("NEXT_PUBLIC_API_URL is not configured");
   }
 
-  const response = await fetch(`${API_URL}/events?limit=6`, {
+  const response = await fetch(`${API_URL}/events`, {
     cache: "no-store",
   });
 
   if (!response.ok) {
-    throw new Error("Failed to fetch upcoming events");
+    throw new Error("Failed to fetch travel events");
   }
 
-  return response.json();
+  const data = await response.json();
+
+  // Support both array and object API responses
+  const events: TravelEvent[] = Array.isArray(data)
+    ? data
+    : data.events || [];
+
+  // Show only upcoming events
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  return events.filter(
+    (event) => new Date(event.startDate) >= today
+  );
 }

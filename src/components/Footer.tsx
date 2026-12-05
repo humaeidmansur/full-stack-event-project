@@ -1,7 +1,17 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Send } from "lucide-react";
 
 export default function Footer() {
+  const pathname = usePathname();
+
+  // Hide Footer on Login page
+  if (pathname === "/login") {
+    return null;
+  }
+
   return (
     <footer className="bg-slate-950 px-6 py-12 text-white">
       <div className="mx-auto grid max-w-7xl gap-10 sm:grid-cols-2 md:grid-cols-4">

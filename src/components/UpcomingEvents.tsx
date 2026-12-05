@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, CalendarDays, ArrowRight } from "lucide-react";
-import { getUpcomingEvents, type TravelEvent } from "../lib/api";
+import { getAllUpcomingEvents, type TravelEvent } from "../lib/api";
 
 export default function UpcomingEvents() {
   const [events, setEvents] = useState<TravelEvent[]>([]);
@@ -14,11 +14,11 @@ export default function UpcomingEvents() {
   useEffect(() => {
     async function fetchEvents() {
       try {
-        const data = await getUpcomingEvents();
+        const data = await getAllUpcomingEvents();
         setEvents(data);
       } catch (error) {
         setError(
-          error instanceof Error ? error.message : "Something went wrong."
+          error instanceof Error ? error.message : "Something went wrong.",
         );
       } finally {
         setLoading(false);
@@ -45,7 +45,7 @@ export default function UpcomingEvents() {
 
           <Link
             href="/events"
-            className="hidden items-center gap-2 text-sm font-semibold text-teal-700 hover:text-teal-900 dark:text-teal-400 dark:hover:text-teal-300 sm:flex"
+            className="hidden items-center gap-2 text-sm font-semibold text-teal-700 hover:text-teal-900 sm:flex"
           >
             View All <ArrowRight size={17} />
           </Link>
@@ -82,35 +82,42 @@ export default function UpcomingEvents() {
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {events.slice(0, 6).map((event) => (
               <article
-                key={event._id}
+                key={String(event._id)}
                 className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800"
               >
                 <div className="relative h-48 overflow-hidden">
                   <Image
-                    src={event.thumbnail}
-                    alt={event.title}
+                    src={String(event.thumbnail ?? "")}
+                    alt={String(event.title ?? "")}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover transition duration-500 hover:scale-105"
                   />
 
                   <span className="absolute right-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-semibold text-teal-700 shadow">
-                    {event.eventType}
+                    {String(event.eventType ?? "")}
                   </span>
                 </div>
 
                 <div className="p-4">
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                    {event.title}
+                    {String(event.title ?? "")}
                   </h3>
 
                   <div className="mt-3 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                    <MapPin size={16} className="text-teal-700 dark:text-teal-400" />
-                    {event.location}, {event.country}
+                    <MapPin
+                      size={16}
+                      className="text-teal-700 dark:text-teal-400"
+                    />
+                    {String(event.location ?? "")},{" "}
+                    {String(event.country ?? "")}
                   </div>
 
                   <div className="mt-2 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                    <CalendarDays size={16} className="text-teal-700 dark:text-teal-400" />
+                    <CalendarDays
+                      size={16}
+                      className="text-teal-700 dark:text-teal-400"
+                    />
                     {new Date(event.startDate).toLocaleDateString("en-GB")}
                   </div>
 
@@ -129,9 +136,9 @@ export default function UpcomingEvents() {
         {/* Mobile View All */}
         <Link
           href="/events"
-          className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-teal-700 dark:text-teal-400 sm:hidden"
+          className="mt-8 text-center text-sm font-semibold text-teal-700 hover:text-teal-900 sm:hidden"
         >
-          View All Events <ArrowRight size={17} />
+          View All Events
         </Link>
       </div>
     </section>
