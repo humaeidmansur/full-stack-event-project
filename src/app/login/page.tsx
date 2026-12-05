@@ -59,6 +59,22 @@ export default function LoginPage() {
     password: "",
   });
 
+  // Preserve the page the user wanted to visit
+  function getRedirectPath() {
+    const callbackURL = new URLSearchParams(
+      window.location.search
+    ).get("callbackURL");
+
+    if (
+      callbackURL?.startsWith("/") &&
+      !callbackURL.startsWith("//")
+    ) {
+      return callbackURL;
+    }
+
+    return "/dashboard";
+  }
+
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     setFormData({
       ...formData,
@@ -102,11 +118,13 @@ export default function LoginPage() {
         });
 
         if (result.error) {
-          throw new Error(result.error.message || "Login failed.");
+          throw new Error(
+            result.error.message || "Login failed."
+          );
         }
       }
 
-      router.replace("/dashboard");
+      router.replace(getRedirectPath());
       router.refresh();
     } catch (err) {
       setError(
@@ -127,7 +145,10 @@ export default function LoginPage() {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "http://localhost:3000/dashboard",
+        callbackURL: new URL(
+          getRedirectPath(),
+          window.location.origin
+        ).toString(),
       });
 
       if (result.error) {
