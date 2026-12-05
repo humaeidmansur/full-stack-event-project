@@ -29,24 +29,23 @@ export default function UpcomingEvents() {
   }, []);
 
   return (
-    <section className="bg-slate-50 py-16">
+    <section className="bg-slate-50 py-16 transition-colors duration-300 dark:bg-slate-900">
       <div className="mx-auto max-w-7xl px-6">
-
         {/* Section Heading */}
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-extrabold text-slate-900 md:text-3xl">
+            <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white md:text-3xl">
               Upcoming Travel Events
             </h2>
 
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
               Find your next adventure and travel together.
             </p>
           </div>
 
           <Link
             href="/events"
-            className="hidden items-center gap-2 text-sm font-semibold text-teal-700 hover:text-teal-900 sm:flex"
+            className="hidden items-center gap-2 text-sm font-semibold text-teal-700 hover:text-teal-900 dark:text-teal-400 dark:hover:text-teal-300 sm:flex"
           >
             View All <ArrowRight size={17} />
           </Link>
@@ -58,7 +57,7 @@ export default function UpcomingEvents() {
             {[1, 2, 3, 4, 5, 6].map((item) => (
               <div
                 key={item}
-                className="h-72 animate-pulse rounded-xl bg-slate-200"
+                className="h-72 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"
               />
             ))}
           </div>
@@ -66,14 +65,14 @@ export default function UpcomingEvents() {
 
         {/* Error Message */}
         {!loading && error && (
-          <p className="rounded-lg bg-red-50 p-5 text-center text-red-600">
+          <p className="rounded-lg bg-red-50 p-5 text-center text-red-600 dark:bg-red-950/40 dark:text-red-300">
             {error}
           </p>
         )}
 
         {/* Empty State */}
         {!loading && !error && events.length === 0 && (
-          <p className="rounded-lg bg-white p-8 text-center text-slate-500">
+          <p className="rounded-lg bg-white p-8 text-center text-slate-500 dark:bg-slate-800 dark:text-slate-400">
             No upcoming travel events yet. Be the first to create one!
           </p>
         )}
@@ -84,7 +83,7 @@ export default function UpcomingEvents() {
             {events.slice(0, 6).map((event) => (
               <article
                 key={event._id}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:border-slate-700 dark:bg-slate-800"
               >
                 <div className="relative h-48 overflow-hidden">
                   <Image
@@ -101,23 +100,23 @@ export default function UpcomingEvents() {
                 </div>
 
                 <div className="p-4">
-                  <h3 className="text-lg font-bold text-slate-900">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                     {event.title}
                   </h3>
 
-                  <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
-                    <MapPin size={16} className="text-teal-700" />
+                  <div className="mt-3 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                    <MapPin size={16} className="text-teal-700 dark:text-teal-400" />
                     {event.location}, {event.country}
                   </div>
 
-                  <div className="mt-2 flex items-center gap-2 text-sm text-slate-500">
-                    <CalendarDays size={16} className="text-teal-700" />
+                  <div className="mt-2 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                    <CalendarDays size={16} className="text-teal-700 dark:text-teal-400" />
                     {new Date(event.startDate).toLocaleDateString("en-GB")}
                   </div>
 
                   <Link
                     href={`/events/${event._id}`}
-                    className="mt-5 block rounded-lg bg-teal-700 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-teal-800"
+                    className="mt-5 block rounded-lg bg-teal-700 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
                   >
                     View Details
                   </Link>
@@ -130,7 +129,7 @@ export default function UpcomingEvents() {
         {/* Mobile View All */}
         <Link
           href="/events"
-          className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-teal-700 sm:hidden"
+          className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-teal-700 dark:text-teal-400 sm:hidden"
         >
           View All Events <ArrowRight size={17} />
         </Link>

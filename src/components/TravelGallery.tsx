@@ -20,15 +20,14 @@ const galleryImages = [
 
 export default function TravelGallery() {
   return (
-    <section className="bg-white py-16">
+    <section className="bg-white py-16 transition-colors duration-300 dark:bg-slate-950">
       <div className="mx-auto max-w-7xl px-6">
-
         <div className="mb-8 text-center">
-          <h2 className="text-3xl font-extrabold text-slate-900">
+          <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white">
             Explore Beautiful Destinations
           </h2>
 
-          <p className="mt-3 text-slate-500">
+          <p className="mt-3 text-slate-500 dark:text-slate-400">
             Get inspired by places waiting to be discovered.
           </p>
         </div>

@@ -1,8 +1,9 @@
 "use client";
 
+import { useTheme } from "next-themes";
 import { useState } from "react";
 import Link from "next/link";
-import { Send, Moon, Menu, X } from "lucide-react";
+import { Send, Moon, Sun, Menu, X } from "lucide-react";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -14,27 +15,28 @@ const navLinks = [
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { theme, setTheme } = useTheme();
+
+  const toggleTheme = () => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  };
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-slate-200 bg-white">
-      {/* Main Navbar */}
+    <nav className="sticky top-0 z-50 border-b border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950">
       <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-5">
 
-        {/* Left Side: Mobile Menu + Logo */}
+        {/* Mobile Menu + Logo */}
         <div className="flex items-center gap-3">
-
-          {/* Mobile Menu Button */}
           <button
             type="button"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
-            className="rounded-lg p-2 text-slate-700 transition hover:bg-slate-100 md:hidden"
+            className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-slate-800 md:hidden"
           >
             {menuOpen ? <X size={23} /> : <Menu size={23} />}
           </button>
 
-          {/* Logo */}
           <Link
             href="/"
             onClick={() => setMenuOpen(false)}
@@ -42,7 +44,7 @@ export default function Navbar() {
           >
             <Send className="h-6 w-6 -rotate-12 fill-teal-600 text-teal-600" />
 
-            <span className="text-xl font-extrabold tracking-tight text-slate-900">
+            <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               TravelEvents
             </span>
           </Link>
@@ -54,7 +56,7 @@ export default function Navbar() {
             <Link
               key={link.name}
               href={link.href}
-              className="text-slate-700 transition hover:text-teal-600"
+              className="text-slate-700 transition hover:text-teal-600 dark:text-slate-200 dark:hover:text-teal-400"
             >
               {link.name}
             </Link>
@@ -63,17 +65,16 @@ export default function Navbar() {
 
         {/* Right Side Actions */}
         <div className="flex items-center gap-3">
-
-          {/* Theme Button */}
           <button
             type="button"
-            aria-label="Toggle dark mode"
-            className="rounded-full p-2 text-slate-700 transition hover:bg-slate-100"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            className="rounded-full p-2 text-slate-700 transition hover:bg-slate-100 dark:text-white dark:hover:bg-slate-800"
           >
-            <Moon size={20} />
+            <Sun className="hidden dark:block" size={20} />
+            <Moon className="block dark:hidden" size={20} />
           </button>
 
-          {/* Login Button */}
           <Link
             href="/login"
             className="rounded-lg bg-teal-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-teal-800"
@@ -82,16 +83,16 @@ export default function Navbar() {
           </Link>
         </div>
 
-        {/* Mobile Dropdown Menu */}
+        {/* Mobile Dropdown */}
         {menuOpen && (
-          <div className="absolute left-0 top-full w-64 rounded-b-xl border border-slate-200 bg-white p-3 shadow-xl md:hidden">
+          <div className="absolute left-0 top-full w-64 rounded-b-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900 md:hidden">
             <div className="flex flex-col gap-1">
               {navLinks.map((link) => (
                 <Link
                   key={link.name}
                   href={link.href}
                   onClick={() => setMenuOpen(false)}
-                  className="rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-teal-50 hover:text-teal-700"
+                  className="rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-teal-400"
                 >
                   {link.name}
                 </Link>

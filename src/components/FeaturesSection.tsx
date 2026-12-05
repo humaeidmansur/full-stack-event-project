@@ -30,7 +30,7 @@ const features = [
 
 export default function FeaturesSection() {
   return (
-    <section className="border-b border-slate-100 bg-white py-10">
+    <section className="border-b border-slate-100 bg-white py-10 transition-colors duration-300 dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-6 md:grid-cols-4">
         {features.map((feature) => {
           const Icon = feature.icon;
@@ -40,16 +40,16 @@ export default function FeaturesSection() {
               key={feature.title}
               className="flex items-start gap-3"
             >
-              <div className="rounded-lg bg-teal-50 p-3 text-teal-700">
+              <div className="rounded-lg bg-teal-50 p-3 text-teal-700 transition-colors dark:bg-teal-900/30 dark:text-teal-400">
                 <Icon size={24} />
               </div>
 
               <div>
-                <h3 className="font-bold text-slate-900">
+                <h3 className="font-bold text-slate-900 dark:text-white">
                   {feature.title}
                 </h3>
 
-                <p className="mt-1 text-sm leading-relaxed text-slate-500">
+                <p className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                   {feature.description}
                 </p>
               </div>

@@ -65,7 +65,7 @@ export default function Footer() {
       </div>
 
       <div className="mx-auto mt-12 max-w-7xl border-t border-slate-800 pt-6 text-center text-sm text-slate-500">
-        © 2026 TravelEvents. All rights reserved.
+        © 2027 TravelEvents. All rights reserved.
       </div>
     </footer>
   );

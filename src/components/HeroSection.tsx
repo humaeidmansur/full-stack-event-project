@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
@@ -10,27 +9,27 @@ export default function HeroSection() {
         backgroundImage: "url('/images/munich-eibsee.png')",
       }}
     >
-      {/* Dark overlay */}
-      <div className="absolute inset-0 bg-linear-to-r from-slate-950/85 via-slate-950/45 to-transparent" />
+      {/* Dark Mode Overlay */}
+      <div className="absolute inset-0 bg-linear-to-r from-slate-950/85 via-slate-950/45 to-transparent transition-colors duration-300 dark:from-black/90 dark:via-black/60 dark:to-black/20" />
 
       {/* Content */}
       <div className="relative z-10 mx-auto w-full max-w-7xl px-6 py-20">
         <div className="max-w-xl text-white">
-          {/* <span className="mb-4 inline-block rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-medium backdrop-blur-sm">
-            Discover • Connect • Explore
-          </span> */}
 
+          {/* Heading */}
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl md:text-6xl">
             Explore the World
             <br />
             Together
           </h1>
 
+          {/* Description */}
           <p className="mt-5 max-w-md text-base leading-relaxed text-slate-100 sm:text-lg">
             Join exciting travel events, meet fellow travelers,
             and discover amazing places around the world.
           </p>
 
+          {/* Buttons */}
           <div className="mt-8 flex flex-wrap gap-4">
             <Link
               href="/events"
