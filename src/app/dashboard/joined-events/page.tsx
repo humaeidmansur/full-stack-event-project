@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useSession } from "../../../lib/auth-client";
 import { CalendarDays, MapPin, LogOut, Loader2 } from "lucide-react";
 
 interface JoinedEvent {
@@ -15,46 +17,37 @@ interface JoinedEvent {
   thumbnail: string;
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export default function JoinedEventsPage() {
+  const router = useRouter();
+
+  const { data: session, isPending: sessionLoading } = useSession();
+
   const [events, setEvents] = useState<JoinedEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [leavingId, setLeavingId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  async function fetchJoinedEvents() {
-    try {
-      setLoading(true);
-      setError("");
-
-      const response = await fetch(`${API_URL}/joined-events`, {
-        credentials: "include",
-        cache: "no-store",
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          response.status === 401
-            ? "Please log in to see your joined events."
-            : "Could not load joined events."
-        );
-      }
-
-      const data = await response.json();
-      setEvents(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
+  // Redirect users who are not logged in
   useEffect(() => {
+    if (!sessionLoading && !session?.user) {
+      router.replace("/login");
+    }
+  }, [session, sessionLoading, router]);
+
+  // Fetch joined events after authentication
+  useEffect(() => {
+    if (sessionLoading || !session?.user) return;
+
     const controller = new AbortController();
 
-    async function loadJoinedEvents() {
+    async function fetchJoinedEvents() {
       try {
+        setLoading(true);
+        setError("");
+
         const response = await fetch(`${API_URL}/joined-events`, {
           credentials: "include",
           cache: "no-store",
@@ -64,15 +57,25 @@ export default function JoinedEventsPage() {
         if (!response.ok) {
           throw new Error(
             response.status === 401
-              ? "Please log in to see your joined events."
+              ? "Your session has expired. Please log in again."
               : "Could not load joined events."
           );
         }
 
-        setEvents(await response.json());
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error("Invalid joined events response.");
+        }
+
+        setEvents(data);
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(err instanceof Error ? err.message : "Something went wrong.");
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Something went wrong."
+          );
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -81,10 +84,12 @@ export default function JoinedEventsPage() {
       }
     }
 
-    loadJoinedEvents();
-    return () => controller.abort();
-  }, []);
+    fetchJoinedEvents();
 
+    return () => controller.abort();
+  }, [session, sessionLoading]);
+
+  // Leave a travel event
   async function handleLeave(eventId: string) {
     const confirmed = window.confirm(
       "Are you sure you want to leave this travel event?"
@@ -94,34 +99,50 @@ export default function JoinedEventsPage() {
 
     try {
       setLeavingId(eventId);
+      setError("");
 
-      const response = await fetch(`${API_URL}/events/${eventId}/leave`, {
-        method: "DELETE",
-        credentials: "include",
-      });
+      const response = await fetch(
+        `${API_URL}/events/${eventId}/leave`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        }
+      );
 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || "Could not leave this event.");
+        throw new Error(
+          result.message || "Could not leave this event."
+        );
       }
 
       setEvents((previousEvents) =>
         previousEvents.filter((event) => event._id !== eventId)
       );
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Something went wrong.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong."
+      );
     } finally {
       setLeavingId(null);
     }
   }
 
-  if (loading) {
+  // Show loading screen while checking authentication or fetching events
+  if (sessionLoading || loading) {
     return (
       <main className="flex min-h-[70vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
       </main>
     );
+  }
+
+  // Prevent rendering private content when logged out
+  if (!session?.user) {
+    return null;
   }
 
   return (
@@ -131,13 +152,15 @@ export default function JoinedEventsPage() {
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
             My Joined Travel Events
           </h1>
+
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
             All the travel events you have joined.
           </p>
         </div>
 
+        {/* Error Message */}
         {error && (
-          <div className="rounded-lg bg-red-100 p-4 text-red-700 dark:bg-red-950 dark:text-red-300">
+          <div className="mb-5 rounded-lg bg-red-100 p-4 text-red-700 dark:bg-red-950 dark:text-red-300">
             {error}
           </div>
         )}
@@ -147,9 +170,11 @@ export default function JoinedEventsPage() {
             <h2 className="text-xl font-semibold text-slate-900 dark:text-white">
               You have not joined any events yet.
             </h2>
+
             <p className="mt-2 text-slate-500">
               Explore upcoming travel events and join your next adventure.
             </p>
+
             <Link
               href="/events"
               className="mt-5 inline-flex rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white"
@@ -214,6 +239,7 @@ export default function JoinedEventsPage() {
                   ) : (
                     <LogOut size={16} />
                   )}
+
                   Leave Event
                 </button>
               </div>

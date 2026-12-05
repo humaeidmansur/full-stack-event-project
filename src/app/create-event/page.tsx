@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "../../lib/auth-client";
 import {
   LayoutDashboard,
   PlusCircle,
@@ -28,6 +29,15 @@ const getTodayDate = () => {
 
 export default function CreateEventPage() {
   const router = useRouter();
+
+  // Check authentication
+  const { data: session, isPending } = useSession();
+
+  useEffect(() => {
+    if (!isPending && !session?.user) {
+      router.replace("/login");
+    }
+  }, [isPending, session, router]);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -92,6 +102,7 @@ export default function CreateEventPage() {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify(eventData),
       });
 
@@ -123,6 +134,20 @@ export default function CreateEventPage() {
 
   const labelClass =
     "mb-2 block text-sm font-semibold text-slate-800 dark:text-slate-200";
+
+  // Show loading screen while checking authentication
+  if (isPending || !session?.user) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="flex items-center gap-3 text-slate-600 dark:text-slate-300">
+          <LoaderCircle size={24} className="animate-spin text-teal-600" />
+          <span className="text-sm font-medium">
+            Checking authentication...
+          </span>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 dark:bg-slate-950">

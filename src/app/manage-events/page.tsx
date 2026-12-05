@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "../../lib/auth-client";
 import {
   CalendarDays,
   MapPin,
@@ -37,42 +38,28 @@ const API_URL =
 export default function ManageEventsPage() {
   const router = useRouter();
 
-  const [session, setSession] = useState<{ user: { email: string } } | null>(null);
-  const [sessionLoading, setSessionLoading] = useState(true);
+  // Check Better Auth session
+  const { data: session, isPending: sessionLoading } = useSession();
 
   const [events, setEvents] = useState<TravelEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  // Redirect users who are not logged in
   useEffect(() => {
-    let active = true;
-
-    fetch("/api/auth/get-session", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (active) setSession(data?.user?.email ? data : null);
-      })
-      .catch(() => {
-        if (active) setSession(null);
-      })
-      .finally(() => {
-        if (active) setSessionLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (!sessionLoading && !session?.user) {
+      router.replace("/login");
+    }
+  }, [session, sessionLoading, router]);
 
   // Fetch events created by the logged-in user
   useEffect(() => {
-    if (sessionLoading) return;
+    if (sessionLoading || !session?.user?.email) return;
 
-    if (!session?.user?.email) {
-      router.push("/login");
-      return;
-    }
+    const userEmail = session.user.email;
+
+    let active = true;
 
     async function fetchMyEvents() {
       try {
@@ -80,10 +67,11 @@ export default function ManageEventsPage() {
         setError("");
 
         const response = await fetch(
-          `${API_URL}/events?creatorEmail=${encodeURIComponent(
-            session!.user.email
-          )}`,
-          { cache: "no-store" }
+          `${API_URL}/events?creatorEmail=${encodeURIComponent(userEmail)}`,
+          {
+            cache: "no-store",
+            credentials: "include",
+          }
         );
 
         if (!response.ok) {
@@ -100,23 +88,33 @@ export default function ManageEventsPage() {
         const myEvents = allEvents.filter(
           (event) =>
             event.creatorEmail?.toLowerCase() ===
-            session!.user.email.toLowerCase()
+            userEmail.toLowerCase()
         );
 
-        setEvents(myEvents);
+        if (active) {
+          setEvents(myEvents);
+        }
       } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Something went wrong."
-        );
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Something went wrong."
+          );
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     }
 
     fetchMyEvents();
-  }, [session, sessionLoading, router]);
+
+    return () => {
+      active = false;
+    };
+  }, [session, sessionLoading]);
 
   // Delete event
   const handleDelete = async (id: string) => {
@@ -128,9 +126,11 @@ export default function ManageEventsPage() {
 
     try {
       setDeletingId(id);
+      setError("");
 
       const response = await fetch(`${API_URL}/events/${id}`, {
         method: "DELETE",
+        credentials: "include",
       });
 
       if (!response.ok) {
@@ -159,6 +159,7 @@ export default function ManageEventsPage() {
     });
   };
 
+  // Show loading screen while checking authentication or loading events
   if (sessionLoading || loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-950">
@@ -168,6 +169,11 @@ export default function ManageEventsPage() {
         </div>
       </main>
     );
+  }
+
+  // Prevent rendering private content when logged out
+  if (!session?.user) {
+    return null;
   }
 
   return (
@@ -206,7 +212,7 @@ export default function ManageEventsPage() {
             </Link>
 
             <Link
-              href="/joined-events"
+              href="/dashboard/joined-events"
               className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-gray-600 transition hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
             >
               <Users size={18} />
