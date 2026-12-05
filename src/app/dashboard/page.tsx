@@ -37,7 +37,7 @@ const dashboardLinks = [
   },
   {
     label: "Joined Events",
-    href: "/joined-events",
+    href: "/dashboard/joined-events",
     icon: Users,
   },
   {
@@ -356,7 +356,7 @@ if (isPending || !session?.user) {
               </div>
 
               <Link
-                href="/joined-events"
+                href="/dashboard/joined-events"
                 className="mt-5 flex items-center justify-center gap-2 rounded-lg border border-blue-700 px-4 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-500 dark:text-blue-400 dark:hover:bg-blue-950/40"
               >
                 View Joined Events
