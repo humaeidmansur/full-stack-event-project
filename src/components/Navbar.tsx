@@ -5,8 +5,9 @@ import { useTheme } from "next-themes";
 import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { useSession } from "../lib/auth-client";
-import { Send, Moon, Sun, Menu, X } from "lucide-react";
+import { Send, Moon, Sun, Menu, X, UserRound } from "lucide-react";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -100,10 +101,30 @@ export default function Navbar() {
             )}
           </button>
 
+{/* Profile Picture */}
+<Link
+  href="/profile"
+  title="My Profile"
+  aria-label="Open my profile"
+  className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-teal-600 bg-slate-100 transition hover:ring-2 hover:ring-teal-400 dark:bg-slate-800"
+>
+  {session?.user?.image ? (
+    <Image
+      src={session.user.image}
+      alt="Profile"
+      width={36}
+      height={36}
+      className="h-full w-full object-cover"
+    />
+  ) : (
+    <UserRound size={20} className="text-slate-600 dark:text-white" />
+  )}
+</Link>
+
           {!isPending && (
             <Link
               href={session?.user ? "/dashboard" : "/login"}
-              className="rounded-lg bg-teal-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-teal-800"
+              className=" hidden sm:flex items-center gap-2 rounded-lg bg-teal-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-teal-800"
             >
               {session?.user ? "Dashboard" : "Login"}
             </Link>

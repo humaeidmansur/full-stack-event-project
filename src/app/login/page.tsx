@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import { authClient } from "../../lib/auth-client";
 import {
   Eye,
@@ -11,7 +12,8 @@ import {
   Mail,
   Lock,
   User,
-  ArrowRight,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 type AuthMode = "login" | "register";
@@ -46,6 +48,15 @@ function GoogleIcon() {
 
 export default function LoginPage() {
   const router = useRouter();
+  const { theme, setTheme } = useTheme();
+
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  const isDark = mounted && theme === "dark";
 
   const [mode, setMode] = useState<AuthMode>("login");
   const [showPassword, setShowPassword] = useState(false);
@@ -59,7 +70,6 @@ export default function LoginPage() {
     password: "",
   });
 
-  // Preserve the page the user wanted to visit
   function getRedirectPath() {
     const callbackURL = new URLSearchParams(
       window.location.search
@@ -82,7 +92,6 @@ export default function LoginPage() {
     });
   }
 
-  // Email Login and Registration
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -137,7 +146,6 @@ export default function LoginPage() {
     }
   }
 
-  // Google Authentication
   async function handleGoogleLogin() {
     setError("");
     setGoogleLoading(true);
@@ -168,11 +176,11 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 md:p-8">
-      <div className="mx-auto grid min-h-162.5 max-w-6xl overflow-hidden rounded-3xl bg-white shadow-xl md:grid-cols-2">
+    <main className="min-h-screen bg-slate-50 p-4 transition-colors duration-300 dark:bg-slate-950 md:p-8">
+      <div className="mx-auto grid min-h-[650px] max-w-6xl overflow-hidden rounded-3xl bg-white shadow-xl transition-colors duration-300 dark:bg-slate-900 md:grid-cols-2">
 
-        {/* Nature Background */}
-        <section className="relative hidden min-h-162.5 md:block">
+        {/* Left Side - Travel Image */}
+        <section className="relative hidden min-h-[650px] md:block">
           <Image
             src="/images/travel-nature.jpg"
             alt="Beautiful mountain and lake landscape"
@@ -182,7 +190,7 @@ export default function LoginPage() {
             className="object-cover"
           />
 
-          <div className="absolute inset-0 bg-linear-to-t from-slate-950/85 via-slate-900/20 to-slate-900/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/20 to-slate-900/20" />
 
           <div className="absolute inset-0 flex flex-col justify-between p-10 text-white">
             <Link href="/" className="text-2xl font-extrabold">
@@ -207,20 +215,50 @@ export default function LoginPage() {
           </div>
         </section>
 
-        {/* Authentication Form */}
-        <section className="flex items-center justify-center px-6 py-12 sm:px-12">
+        {/* Right Side - Authentication Form */}
+        <section className="flex items-center justify-center px-6 py-12 transition-colors duration-300 sm:px-12">
           <div className="w-full max-w-md">
 
             {/* Mobile Logo */}
             <Link
               href="/"
-              className="mb-10 block text-center text-2xl font-extrabold text-slate-900 md:hidden"
+              className="mb-8 block text-center text-2xl font-extrabold text-slate-900 dark:text-white md:hidden"
             >
               ✈ TravelEvents
             </Link>
 
+            {/* Navigation and Theme Toggle */}
+            <div className="mb-8 flex items-center justify-between gap-3">
+
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-300 hover:-translate-x-1 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-500 dark:hover:bg-slate-700 dark:hover:text-teal-400"
+              >
+              
+                Back to Home
+              </Link>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setTheme(isDark ? "light" : "dark")
+                }
+                disabled={!mounted}
+                aria-label={
+                  isDark ? "Switch to light mode" : "Switch to dark mode"
+                }
+                title={
+                  isDark ? "Switch to light mode" : "Switch to dark mode"
+                }
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-yellow-300 dark:hover:bg-slate-700"
+              >
+                {mounted &&
+                  (isDark ? <Sun size={19} /> : <Moon size={19} />)}
+              </button>
+            </div>
+
             {/* Login / Register Tabs */}
-            <div className="mb-8 grid grid-cols-2 border-b border-slate-200">
+            <div className="mb-8 grid grid-cols-2 border-b border-slate-200 dark:border-slate-700">
               <button
                 type="button"
                 onClick={() => {
@@ -229,8 +267,8 @@ export default function LoginPage() {
                 }}
                 className={`border-b-2 pb-3 text-sm font-bold transition ${
                   mode === "login"
-                    ? "border-teal-700 text-teal-700"
-                    : "border-transparent text-slate-400"
+                    ? "border-teal-700 text-teal-700 dark:border-teal-400 dark:text-teal-400"
+                    : "border-transparent text-slate-400 dark:text-slate-500"
                 }`}
               >
                 Login
@@ -244,8 +282,8 @@ export default function LoginPage() {
                 }}
                 className={`border-b-2 pb-3 text-sm font-bold transition ${
                   mode === "register"
-                    ? "border-teal-700 text-teal-700"
-                    : "border-transparent text-slate-400"
+                    ? "border-teal-700 text-teal-700 dark:border-teal-400 dark:text-teal-400"
+                    : "border-transparent text-slate-400 dark:text-slate-500"
                 }`}
               >
                 Register
@@ -254,13 +292,13 @@ export default function LoginPage() {
 
             {/* Heading */}
             <div className="mb-7 text-center">
-              <h2 className="text-3xl font-extrabold text-slate-900">
+              <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white">
                 {mode === "login"
                   ? "Welcome Back!"
                   : "Create Your Account"}
               </h2>
 
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                 {mode === "login"
                   ? "Login to continue your travel journey."
                   : "Join our community and explore the world."}
@@ -271,21 +309,21 @@ export default function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-600"
+                className="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-300"
               >
                 {error}
               </div>
             )}
 
-            {/* Email and Password Form */}
+            {/* Authentication Form */}
             <form onSubmit={handleSubmit} className="space-y-5">
               {mode === "register" && (
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                     Full Name
                   </label>
 
-                  <div className="flex items-center rounded-lg border border-slate-200 px-3 focus-within:border-teal-600">
+                  <div className="flex items-center rounded-lg border border-slate-200 bg-white px-3 transition focus-within:border-teal-600 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:border-teal-400">
                     <User size={18} className="text-slate-400" />
 
                     <input
@@ -295,18 +333,18 @@ export default function LoginPage() {
                       onChange={handleChange}
                       placeholder="Your full name"
                       required
-                      className="w-full px-3 py-3 text-sm outline-none"
+                      className="w-full bg-white px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
                     />
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Email Address
                 </label>
 
-                <div className="flex items-center rounded-lg border border-slate-200 px-3 focus-within:border-teal-600">
+                <div className="flex items-center rounded-lg border border-slate-200 bg-white px-3 transition focus-within:border-teal-600 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:border-teal-400">
                   <Mail size={18} className="text-slate-400" />
 
                   <input
@@ -316,17 +354,17 @@ export default function LoginPage() {
                     onChange={handleChange}
                     placeholder="you@example.com"
                     required
-                    className="w-full px-3 py-3 text-sm outline-none"
+                    className="w-full bg-white px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Password
                 </label>
 
-                <div className="flex items-center rounded-lg border border-slate-200 px-3 focus-within:border-teal-600">
+                <div className="flex items-center rounded-lg border border-slate-200 bg-white px-3 transition focus-within:border-teal-600 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:border-teal-400">
                   <Lock size={18} className="text-slate-400" />
 
                   <input
@@ -336,7 +374,7 @@ export default function LoginPage() {
                     onChange={handleChange}
                     placeholder="Enter your password"
                     required
-                    className="w-full px-3 py-3 text-sm outline-none"
+                    className="w-full bg-white px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
                   />
 
                   <button
@@ -345,7 +383,7 @@ export default function LoginPage() {
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
-                    className="text-slate-400 hover:text-slate-700"
+                    className="text-slate-400 transition hover:text-slate-700 dark:hover:text-white"
                   >
                     {showPassword ? (
                       <EyeOff size={18} />
@@ -356,27 +394,17 @@ export default function LoginPage() {
                 </div>
 
                 {mode === "register" && (
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                     At least 6 characters, including uppercase and lowercase letters.
                   </p>
                 )}
               </div>
 
-              {mode === "login" && (
-                <div className="text-right">
-                  <Link
-                    href="/forgot-password"
-                    className="text-xs font-semibold text-teal-700 hover:underline"
-                  >
-                    Forgot Password?
-                  </Link>
-                </div>
-              )}
-
+              {/* Submit Button */}
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 py-3 font-semibold text-white transition hover:bg-teal-800 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 py-3 font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading
                   ? "Please wait..."
@@ -384,19 +412,19 @@ export default function LoginPage() {
                     ? "Login"
                     : "Create Account"}
 
-                {!loading && <ArrowRight size={18} />}
+                {/* {!loading && <ArrowRight size={18} />} */}
               </button>
             </form>
 
             {/* Divider */}
             <div className="my-7 flex items-center gap-4">
-              <div className="h-px flex-1 bg-slate-200" />
+              <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
 
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-slate-400 dark:text-slate-500">
                 OR CONTINUE WITH
               </span>
 
-              <div className="h-px flex-1 bg-slate-200" />
+              <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
             </div>
 
             {/* Google Login */}
@@ -404,7 +432,7 @@ export default function LoginPage() {
               type="button"
               onClick={handleGoogleLogin}
               disabled={googleLoading}
-              className="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-200 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <GoogleIcon />
 
@@ -413,8 +441,8 @@ export default function LoginPage() {
                 : "Continue with Google"}
             </button>
 
-            {/* Switch Mode */}
-            <p className="mt-8 text-center text-sm text-slate-500">
+            {/* Switch Login / Register */}
+            <p className="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
               {mode === "login"
                 ? "Don't have an account?"
                 : "Already have an account?"}{" "}
@@ -425,7 +453,7 @@ export default function LoginPage() {
                   setMode(mode === "login" ? "register" : "login");
                   setError("");
                 }}
-                className="font-bold text-teal-700 hover:underline"
+                className="font-bold text-teal-700 hover:underline dark:text-teal-400"
               >
                 {mode === "login" ? "Register" : "Login"}
               </button>

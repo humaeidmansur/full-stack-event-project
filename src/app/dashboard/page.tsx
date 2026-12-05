@@ -1,5 +1,5 @@
 "use client";
-
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "../../lib/auth-client";
@@ -82,6 +82,12 @@ export default function DashboardPage() {
 
   const { data: session, isPending } = useSession();
 
+  useEffect(() => {
+    if (!isPending && !session?.user) {
+      router.replace("/login");
+    }
+  }, [isPending, session, router]);
+
   if (isPending) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-950">
@@ -93,10 +99,13 @@ export default function DashboardPage() {
     );
   }
 
-  if (!session?.user) {
-    router.push("/login");
-    return null;
-  }
+if (isPending || !session?.user) {
+  return (
+    <div className="flex min-h-screen items-center justify-center">
+      <p>Loading dashboard...</p>
+    </div>
+  );
+}
 
   const userName = session.user.name || "Traveler";
   const firstName = userName.split(" ")[0];
