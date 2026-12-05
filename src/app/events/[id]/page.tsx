@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { useSession } from "../../../lib/auth-client";
 import {
   MapPin,
   CalendarDays,
@@ -32,16 +33,19 @@ interface TravelEvent {
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-// Main Event Details Component
 function EventDetailsContent() {
   const params = useParams();
   const router = useRouter();
+
+  const { data: session, isPending: sessionPending } = useSession();
 
   const eventId = params.id as string;
 
   const [event, setEvent] = useState<TravelEvent | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [joining, setJoining] = useState(false);
+  const [joinMessage, setJoinMessage] = useState("");
 
   // Fetch selected event
   useEffect(() => {
@@ -65,7 +69,7 @@ function EventDetailsContent() {
           : data.events || [];
 
         const selectedEvent = events.find(
-          (item) => String(item._id) === String(eventId)
+          (item) => item._id === eventId
         );
 
         if (!selectedEvent) {
@@ -88,6 +92,52 @@ function EventDetailsContent() {
       fetchEvent();
     }
   }, [eventId]);
+
+  // Join event
+  async function handleJoinEvent() {
+    if (sessionPending || joining) return;
+
+    if (!session?.user) {
+      router.push(
+        `/login?callbackURL=${encodeURIComponent(
+          window.location.pathname
+        )}`
+      );
+      return;
+    }
+
+    try {
+      setJoining(true);
+      setJoinMessage("");
+
+      const response = await fetch(
+        `${API_URL}/events/${eventId}/join`,
+        {
+          method: "POST",
+          credentials: "include",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to join event."
+        );
+      }
+
+      router.push("/dashboard/joined-events");
+      router.refresh();
+    } catch (err) {
+      setJoinMessage(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong."
+      );
+    } finally {
+      setJoining(false);
+    }
+  }
 
   // Format date
   const formatDate = (date: string) => {
@@ -169,10 +219,13 @@ function EventDetailsContent() {
       ? event.thumbnail
       : "/images/event-placeholder.jpg";
 
+  const alreadyJoined =
+    !!session?.user &&
+    event.participants?.includes(session.user.id);
+
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-8 dark:bg-gray-950">
       <div className="mx-auto max-w-6xl">
-        {/* Back Button */}
         <Link
           href="/events"
           className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-gray-600 transition hover:text-teal-700 dark:text-gray-300 dark:hover:text-teal-400"
@@ -181,9 +234,8 @@ function EventDetailsContent() {
           Back to Events
         </Link>
 
-        {/* Event Details */}
         <div className="grid gap-8 md:grid-cols-2">
-          {/* Left: Event Image */}
+          {/* Event Image */}
           <div>
             <div className="relative h-75 overflow-hidden rounded-2xl md:h-112.5">
               <Image
@@ -215,13 +267,12 @@ function EventDetailsContent() {
             </div>
           </div>
 
-          {/* Right: Event Information */}
+          {/* Event Information */}
           <div>
             <h1 className="text-3xl font-bold text-gray-900 md:text-4xl dark:text-white">
               {event.title}
             </h1>
 
-            {/* Destination */}
             <div className="mt-5 flex items-center gap-2 text-gray-600 dark:text-gray-300">
               <MapPin className="h-5 w-5 text-teal-700 dark:text-teal-400" />
               <span>
@@ -230,7 +281,6 @@ function EventDetailsContent() {
               </span>
             </div>
 
-            {/* Date */}
             <div className="mt-3 flex items-center gap-2 text-gray-600 dark:text-gray-300">
               <CalendarDays className="h-5 w-5 text-teal-700 dark:text-teal-400" />
               <span>
@@ -239,14 +289,12 @@ function EventDetailsContent() {
               </span>
             </div>
 
-            {/* Event Type */}
             <div className="mt-4">
               <span className="rounded-full bg-teal-100 px-4 py-1.5 text-sm font-semibold text-teal-800 dark:bg-teal-900/40 dark:text-teal-300">
                 {event.eventType}
               </span>
             </div>
 
-            {/* Description */}
             <section className="mt-7">
               <h2 className="text-xl font-bold text-gray-900 dark:text-white">
                 About This Event
@@ -301,12 +349,23 @@ function EventDetailsContent() {
 
             {/* Join Event Button */}
             <button
-              onClick={() => router.push("/login")}
-              className="mt-7 flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-6 py-3.5 font-semibold text-white transition hover:bg-teal-800"
+              onClick={handleJoinEvent}
+              disabled={joining || sessionPending || alreadyJoined}
+              className="mt-7 flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-6 py-3.5 font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Users size={19} />
-              Join Event
+              {alreadyJoined
+                ? "Already Joined"
+                : joining
+                  ? "Joining..."
+                  : "Join Event"}
             </button>
+
+            {joinMessage && (
+              <p className="mt-3 text-center text-sm text-red-600">
+                {joinMessage}
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -314,7 +373,6 @@ function EventDetailsContent() {
   );
 }
 
-// Suspense Boundary for useParams()
 export default function EventDetailsPage() {
   return (
     <Suspense

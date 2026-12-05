@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useTheme } from "next-themes";
@@ -11,22 +10,20 @@ const navLinks = [
   { name: "Home", href: "/" },
   { name: "Events", href: "/events" },
   { name: "Create Event", href: "/create-event" },
-  { name: "Join Event", href: "/join-event" },
+  { name: "Join Event", href: "/dashboard/joined-events" },
   { name: "Dashboard", href: "/dashboard" },
 ];
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
- const mounted = useSyncExternalStore(
-  () => () => {},
-  () => true,
-  () => false
-);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
-
-
 
   // Hide Navbar on Login page
   if (pathname === "/login") {

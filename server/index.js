@@ -2,7 +2,11 @@
 // 1. IMPORTS
 // ==========================================
 
-import { toNodeHandler } from "better-auth/node";
+import {
+  toNodeHandler,
+  fromNodeHeaders,
+} from "better-auth/node";
+
 import express from "express";
 import cors from "cors";
 import { MongoClient, ObjectId } from "mongodb";
@@ -70,11 +74,36 @@ async function connectToMongoDB() {
 }
 
 // ==========================================
-// 6. HELPER FUNCTION
+// 6. HELPER FUNCTIONS
 // ==========================================
 
 function isValidObjectId(id) {
   return ObjectId.isValid(id) && new ObjectId(id).toString() === id;
+}
+
+// Authentication middleware
+async function requireAuth(req, res, next) {
+  try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+
+    if (!session?.user) {
+      return res.status(401).json({
+        message: "Please log in to continue.",
+      });
+    }
+
+    req.user = session.user;
+
+    next();
+  } catch (error) {
+    console.error("Authentication error:", error);
+
+    res.status(401).json({
+      message: "Authentication failed. Please log in again.",
+    });
+  }
 }
 
 // ==========================================
@@ -152,6 +181,7 @@ app.post("/events", async (req, res) => {
 
     const result = await app.locals.eventsCollection.insertOne({
       ...eventData,
+      participants: [],
       createdAt: new Date(),
     });
 
@@ -168,7 +198,119 @@ app.post("/events", async (req, res) => {
 });
 
 // ==========================================
-// 11. EVENTS API - UPDATE EVENT
+// 11. JOIN EVENT
+// ==========================================
+
+app.post("/events/:id/join", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({
+        message: "Invalid event ID.",
+      });
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+
+    // Atomically add the user if the event is available,
+    // the user has not already joined, and capacity remains.
+    const result = await app.locals.eventsCollection.updateOne(
+      {
+        _id: new ObjectId(id),
+        startDate: { $gte: today },
+        participants: { $ne: userId },
+        $expr: {
+          $lt: [
+            { $size: { $ifNull: ["$participants", []] } },
+            "$maxParticipants",
+          ],
+        },
+      },
+      {
+        $addToSet: {
+          participants: userId,
+        },
+      },
+    );
+
+    if (result.modifiedCount === 1) {
+      return res.status(200).json({
+        message: "You successfully joined this travel event!",
+      });
+    }
+
+    // Find out why the join operation did not succeed.
+    const event = await app.locals.eventsCollection.findOne({
+      _id: new ObjectId(id),
+    });
+
+    if (!event) {
+      return res.status(404).json({
+        message: "Travel event not found.",
+      });
+    }
+
+    if (event.startDate < today) {
+      return res.status(400).json({
+        message: "This event has already started.",
+      });
+    }
+
+    if (event.participants?.includes(userId)) {
+      return res.status(409).json({
+        message: "You have already joined this event.",
+      });
+    }
+
+    const participantCount = event.participants?.length ?? 0;
+
+    if (participantCount >= event.maxParticipants) {
+      return res.status(400).json({
+        message: "Sorry, this event is already full.",
+      });
+    }
+
+    return res.status(400).json({
+      message: "Unable to join this event.",
+    });
+  } catch (error) {
+    console.error("Join event error:", error);
+
+    res.status(500).json({
+      message: "Failed to join event.",
+    });
+  }
+});
+
+// ==========================================
+// 12. GET JOINED EVENTS
+// ==========================================
+
+app.get("/joined-events", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const joinedEvents = await app.locals.eventsCollection
+      .find({
+        participants: userId,
+      })
+      .sort({ startDate: 1 })
+      .toArray();
+
+    res.status(200).json(joinedEvents);
+  } catch (error) {
+    console.error("Fetch joined events error:", error);
+
+    res.status(500).json({
+      message: "Failed to fetch joined events.",
+    });
+  }
+});
+
+// ==========================================
+// 13. EVENTS API - UPDATE EVENT
 // ==========================================
 
 app.patch("/events/:id", async (req, res) => {
@@ -226,7 +368,7 @@ app.patch("/events/:id", async (req, res) => {
 });
 
 // ==========================================
-// 12. EVENTS API - DELETE EVENT
+// 14. EVENTS API - DELETE EVENT
 // ==========================================
 
 app.delete("/events/:id", async (req, res) => {
@@ -261,7 +403,7 @@ app.delete("/events/:id", async (req, res) => {
 });
 
 // ==========================================
-// 13. START SERVER
+// 15. START SERVER
 // ==========================================
 
 async function startServer() {
@@ -283,7 +425,7 @@ async function startServer() {
 }
 
 // ==========================================
-// 14. RUN APPLICATION
+// 16. RUN APPLICATION
 // ==========================================
 
 startServer();
