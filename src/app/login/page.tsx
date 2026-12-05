@@ -6,12 +6,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { authClient } from "../../lib/auth-client";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import {
   Eye,
   EyeOff,
   Mail,
   Lock,
   User,
+  ImagePlus,
   Sun,
   Moon,
 } from "lucide-react";
@@ -67,6 +70,7 @@ export default function LoginPage() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    photoURL: "",
     password: "",
   });
 
@@ -95,24 +99,48 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+
+    if (mode === "register") {
+      if (!formData.name.trim()) {
+        toast.error("Please enter your full name.");
+        return;
+      }
+
+      if (
+        !/[A-Z]/.test(formData.password) ||
+        !/[a-z]/.test(formData.password) ||
+        formData.password.length < 6
+      ) {
+        const message =
+          "Password must contain an uppercase letter, a lowercase letter, and at least 6 characters.";
+
+        setError(message);
+        toast.error(message);
+        return;
+      }
+    }
+
+    if (
+      mode === "register" &&
+      formData.photoURL.trim() &&
+      !/^https?:\/\/.+/i.test(formData.photoURL.trim())
+    ) {
+      const message = "Please enter a valid photo URL.";
+
+      setError(message);
+      toast.error(message);
+      return;
+    }
+
     setLoading(true);
 
     try {
       if (mode === "register") {
-        if (
-          !/[A-Z]/.test(formData.password) ||
-          !/[a-z]/.test(formData.password) ||
-          formData.password.length < 6
-        ) {
-          throw new Error(
-            "Password must contain uppercase, lowercase, and at least 6 characters."
-          );
-        }
-
         const result = await authClient.signUp.email({
-          name: formData.name,
-          email: formData.email,
+          name: formData.name.trim(),
+          email: formData.email.trim(),
           password: formData.password,
+          image: formData.photoURL.trim() || undefined,
         });
 
         if (result.error) {
@@ -120,9 +148,11 @@ export default function LoginPage() {
             result.error.message || "Registration failed."
           );
         }
+
+        toast.success("Registration successful! Welcome to TravelEvents.");
       } else {
         const result = await authClient.signIn.email({
-          email: formData.email,
+          email: formData.email.trim(),
           password: formData.password,
         });
 
@@ -131,17 +161,22 @@ export default function LoginPage() {
             result.error.message || "Login failed."
           );
         }
+
+        toast.success("Login successful! Welcome back.");
       }
 
-      router.replace(getRedirectPath());
-      router.refresh();
+      setTimeout(() => {
+        router.replace(getRedirectPath());
+        router.refresh();
+      }, 1000);
     } catch (err) {
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Something went wrong."
-      );
-    } finally {
+          : "Something went wrong.";
+
+      setError(message);
+      toast.error(message);
       setLoading(false);
     }
   }
@@ -165,18 +200,28 @@ export default function LoginPage() {
         );
       }
     } catch (err) {
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Google login failed. Please try again."
-      );
+          : "Google login failed. Please try again.";
 
+      setError(message);
+      toast.error(message);
       setGoogleLoading(false);
     }
   }
 
   return (
     <main className="min-h-screen bg-slate-50 p-4 transition-colors duration-300 dark:bg-slate-950 md:p-8">
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        theme={isDark ? "dark" : "light"}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+      />
+
       <div className="mx-auto grid min-h-[650px] max-w-6xl overflow-hidden rounded-3xl bg-white shadow-xl transition-colors duration-300 dark:bg-slate-900 md:grid-cols-2">
 
         {/* Left Side - Travel Image */}
@@ -229,12 +274,10 @@ export default function LoginPage() {
 
             {/* Navigation and Theme Toggle */}
             <div className="mb-8 flex items-center justify-between gap-3">
-
               <Link
                 href="/"
                 className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-300 hover:-translate-x-1 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-500 dark:hover:bg-slate-700 dark:hover:text-teal-400"
               >
-              
                 Back to Home
               </Link>
 
@@ -305,7 +348,7 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Error Message */}
+            {/* Inline Error Message */}
             {error && (
               <div
                 role="alert"
@@ -318,27 +361,51 @@ export default function LoginPage() {
             {/* Authentication Form */}
             <form onSubmit={handleSubmit} className="space-y-5">
               {mode === "register" && (
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    Full Name
-                  </label>
+                <>
+                  {/* Name */}
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      Full Name
+                    </label>
 
-                  <div className="flex items-center rounded-lg border border-slate-200 bg-white px-3 transition focus-within:border-teal-600 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:border-teal-400">
-                    <User size={18} className="text-slate-400" />
+                    <div className="flex items-center rounded-lg border border-slate-200 bg-white px-3 transition focus-within:border-teal-600 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:border-teal-400">
+                      <User size={18} className="text-slate-400" />
 
-                    <input
-                      type="text"
-                      name="name"
-                      value={formData.name}
-                      onChange={handleChange}
-                      placeholder="Your full name"
-                      required
-                      className="w-full bg-white px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
-                    />
+                      <input
+                        type="text"
+                        name="name"
+                        value={formData.name}
+                        onChange={handleChange}
+                        placeholder="Your full name"
+                        required
+                        className="w-full bg-white px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+                      />
+                    </div>
                   </div>
-                </div>
+
+                  {/* Photo URL */}
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      Photo URL
+                    </label>
+
+                    <div className="flex items-center rounded-lg border border-slate-200 bg-white px-3 transition focus-within:border-teal-600 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:border-teal-400">
+                      <ImagePlus size={18} className="text-slate-400" />
+
+                      <input
+                        type="url"
+                        name="photoURL"
+                        value={formData.photoURL}
+                        onChange={handleChange}
+                        placeholder="https://example.com/photo.jpg"
+                        className="w-full bg-white px-3 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500"
+                      />
+                    </div>
+                  </div>
+                </>
               )}
 
+              {/* Email */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Email Address
@@ -359,6 +426,7 @@ export default function LoginPage() {
                 </div>
               </div>
 
+              {/* Password */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                   Password
@@ -411,8 +479,6 @@ export default function LoginPage() {
                   : mode === "login"
                     ? "Login"
                     : "Create Account"}
-
-                {/* {!loading && <ArrowRight size={18} />} */}
               </button>
             </form>
 
