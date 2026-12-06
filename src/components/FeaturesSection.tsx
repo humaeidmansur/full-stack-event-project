@@ -38,7 +38,7 @@ export default function FeaturesSection() {
           return (
             <div
               key={feature.title}
-              className="flex items-start gap-3"
+              className="hidden sm:flex items-start gap-3"
             >
               <div className="rounded-lg bg-teal-50 p-3 text-teal-700 transition-colors dark:bg-teal-900/30 dark:text-teal-400">
                 <Icon size={24} />
