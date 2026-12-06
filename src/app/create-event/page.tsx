@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSession } from "../../lib/auth-client";
+import { useSession, getAuthToken } from "../../lib/auth-client";
 import {
   LayoutDashboard,
   PlusCircle,
@@ -106,10 +106,19 @@ export default function CreateEventPage() {
         createdAt: new Date().toISOString(),
       };
 
+      const token = await getAuthToken();
+
+      if (!token) {
+        throw new Error(
+          "Authentication token is required. Please log in again."
+        );
+      }
+
       const response = await fetch(`${API_URL}/events`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         credentials: "include",
         body: JSON.stringify(eventData),
