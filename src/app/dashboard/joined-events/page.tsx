@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useSession } from "../../../lib/auth-client";
+import { useSession, getAuthToken } from "../../../lib/auth-client";
 import { CalendarDays, MapPin, LogOut, Loader2 } from "lucide-react";
 
 interface JoinedEvent {
@@ -48,10 +48,19 @@ export default function JoinedEventsPage() {
         setLoading(true);
         setError("");
 
+        const token = await getAuthToken();
+
+        if (!token) {
+          throw new Error("Authentication token is missing. Please log in again.");
+        }
+
         const response = await fetch(`${API_URL}/joined-events`, {
           credentials: "include",
           cache: "no-store",
           signal: controller.signal,
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         });
 
         if (!response.ok) {
@@ -101,11 +110,20 @@ export default function JoinedEventsPage() {
       setLeavingId(eventId);
       setError("");
 
+      const token = await getAuthToken();
+
+      if (!token) {
+        throw new Error("Authentication token is missing. Please log in again.");
+      }
+
       const response = await fetch(
         `${API_URL}/events/${eventId}/leave`,
         {
           method: "DELETE",
           credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 

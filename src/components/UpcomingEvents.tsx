@@ -125,7 +125,7 @@ export default function UpcomingEvents() {
                     href={`/events/${event._id}`}
                     className="mt-5 block rounded-lg bg-teal-700 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
                   >
-                    View Details
+                    View Event
                   </Link>
                 </div>
               </article>

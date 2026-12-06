@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { MongoClient } from "mongodb";
 import "dotenv/config";
+import { jwt } from "better-auth/plugins";
 
 const uri = process.env.MONGODB_URI;
 
@@ -17,6 +18,8 @@ export const auth = betterAuth({
 
   database: mongodbAdapter(client.db("travel-events"), { client }),
 
+  plugins: [jwt()],
+
   // Email and Password Authentication
   emailAndPassword: {
     enabled: true,
@@ -29,11 +32,11 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     },
   },
-account: {
-  accountLinking: {
-    enabled: true,
-    trustedProviders: ["google"],
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+    },
   },
-},
   trustedOrigins: ["http://localhost:3000"],
 });

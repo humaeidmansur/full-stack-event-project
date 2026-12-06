@@ -13,6 +13,8 @@ import {
   Image as ImageIcon,
   LoaderCircle,
 } from "lucide-react";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -71,20 +73,26 @@ export default function CreateEventPage() {
     e.preventDefault();
     setMessage("");
 
+    const creatorEmail = session?.user?.email;
+    if (!creatorEmail) {
+      toast.error("You must be signed in to create an event.");
+      return;
+    }
+
     const today = getTodayDate();
 
     if (formData.startDate < today) {
-      setMessage("The event start date must be in the future.");
+      toast.error("The event start date must be in the future.");
       return;
     }
 
     if (formData.endDate < formData.startDate) {
-      setMessage("The end date cannot be before the start date.");
+      toast.error("The end date cannot be before the start date.");
       return;
     }
 
     if (Number(formData.maxParticipants) < 1) {
-      setMessage("Maximum participants must be at least 1.");
+      toast.error("Maximum participants must be at least 1.");
       return;
     }
 
@@ -93,6 +101,7 @@ export default function CreateEventPage() {
 
       const eventData = {
         ...formData,
+        creatorEmail,
         maxParticipants: Number(formData.maxParticipants),
         createdAt: new Date().toISOString(),
       };
@@ -112,14 +121,14 @@ export default function CreateEventPage() {
         throw new Error(result.message || "Failed to create event.");
       }
 
-      setMessage("Event created successfully!");
+      toast.success("Event created successfully!");
 
       setTimeout(() => {
         router.push("/events");
         router.refresh();
       }, 1200);
     } catch (error) {
-      setMessage(
+      toast.error(
         error instanceof Error
           ? error.message
           : "Something went wrong."
@@ -139,6 +148,11 @@ export default function CreateEventPage() {
   if (isPending || !session?.user) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          theme="colored"
+        />
         <div className="flex items-center gap-3 text-slate-600 dark:text-slate-300">
           <LoaderCircle size={24} className="animate-spin text-teal-600" />
           <span className="text-sm font-medium">
@@ -151,6 +165,12 @@ export default function CreateEventPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 dark:bg-slate-950">
+      <ToastContainer
+        position="top-right"
+        autoClose={3000}
+        theme="colored"
+      />
+
       <div className="mx-auto flex max-w-7xl flex-col gap-6 md:flex-row">
 
         {/* Dashboard Sidebar */}

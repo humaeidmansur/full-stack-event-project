@@ -2,10 +2,8 @@
 // 1. IMPORTS
 // ==========================================
 
-import {
-  toNodeHandler,
-  fromNodeHeaders,
-} from "better-auth/node";
+import { toNodeHandler } from "better-auth/node";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
 import express from "express";
 import cors from "cors";
@@ -81,27 +79,47 @@ function isValidObjectId(id) {
   return ObjectId.isValid(id) && new ObjectId(id).toString() === id;
 }
 
-// Authentication middleware
+// JWT Authentication middleware
+const AUTH_URL = process.env.BETTER_AUTH_URL || "http://localhost:8000";
+
+const JWKS = createRemoteJWKSet(
+  new URL(`${AUTH_URL}/api/auth/jwks`)
+);
+
 async function requireAuth(req, res, next) {
   try {
-    const session = await auth.api.getSession({
-      headers: fromNodeHeaders(req.headers),
-    });
+    const authHeader = req.headers.authorization;
 
-    if (!session?.user) {
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
-        message: "Please log in to continue.",
+        message: "Authentication token is required.",
       });
     }
 
-    req.user = session.user;
+    const token = authHeader.split(" ")[1];
+
+    const { payload } = await jwtVerify(token, JWKS, {
+      issuer: AUTH_URL,
+      audience: AUTH_URL,
+    });
+
+    if (!payload.sub) {
+      return res.status(401).json({
+        message: "Invalid authentication token.",
+      });
+    }
+
+    req.user = {
+      id: payload.sub,
+      email: payload.email,
+    };
 
     next();
   } catch (error) {
-    console.error("Authentication error:", error);
+    console.error("JWT authentication failed:", error);
 
     return res.status(401).json({
-      message: "Authentication failed. Please log in again.",
+      message: "Invalid or expired authentication token.",
     });
   }
 }
