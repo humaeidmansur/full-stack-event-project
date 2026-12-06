@@ -1,5 +1,5 @@
 "use client";
-
+import { getAuthToken } from "../../lib/auth-client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -127,10 +127,14 @@ export default function ManageEventsPage() {
     try {
       setDeletingId(id);
       setError("");
+      const token = await getAuthToken();
 
       const response = await fetch(`${API_URL}/events/${id}`, {
         method: "DELETE",
         credentials: "include",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (!response.ok) {
