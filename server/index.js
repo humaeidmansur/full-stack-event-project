@@ -24,11 +24,11 @@ const PORT = process.env.PORT || 8000;
 
 app.use(
   cors({
-    origin: "http://localhost:3000",
+    origin: process.env.FRONTEND_URL || "http://localhost:3000",
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-  })
+  }),
 );
 
 // Better Auth handler
@@ -82,9 +82,7 @@ function isValidObjectId(id) {
 // JWT Authentication middleware
 const AUTH_URL = process.env.BETTER_AUTH_URL || "http://localhost:8000";
 
-const JWKS = createRemoteJWKSet(
-  new URL(`${AUTH_URL}/api/auth/jwks`)
-);
+const JWKS = createRemoteJWKSet(new URL(`${AUTH_URL}/api/auth/jwks`));
 
 async function requireAuth(req, res, next) {
   try {
@@ -313,7 +311,7 @@ app.post("/events/:id/join", requireAuth, async (req, res) => {
         $addToSet: {
           participants: userId,
         },
-      }
+      },
     );
 
     if (result.modifiedCount === 1) {
@@ -412,7 +410,7 @@ app.delete("/events/:id/leave", requireAuth, async (req, res) => {
         $pull: {
           participants: req.user.id,
         },
-      }
+      },
     );
 
     if (result.matchedCount === 0) {
@@ -456,7 +454,13 @@ app.patch("/events/:id", requireAuth, async (req, res) => {
       Object.keys(updatedData).some(
         (key) =>
           key.startsWith("$") ||
-          ["_id", "createdBy", "creatorEmail", "participants", "createdAt"].includes(key)
+          [
+            "_id",
+            "createdBy",
+            "creatorEmail",
+            "participants",
+            "createdAt",
+          ].includes(key),
       )
     ) {
       return res.status(400).json({
@@ -477,7 +481,7 @@ app.patch("/events/:id", requireAuth, async (req, res) => {
     ];
 
     const hasInvalidField = Object.keys(updatedData).some(
-      (key) => !allowedFields.includes(key)
+      (key) => !allowedFields.includes(key),
     );
 
     if (hasInvalidField) {
@@ -507,7 +511,7 @@ app.patch("/events/:id", requireAuth, async (req, res) => {
       },
       {
         $set: updatedData,
-      }
+      },
     );
 
     if (result.matchedCount === 0) {
@@ -571,15 +575,14 @@ app.delete("/events/:id", requireAuth, async (req, res) => {
 
 async function startServer() {
   try {
-    const { db, usersCollection, eventsCollection } =
-      await connectToMongoDB();
+    const { db, usersCollection, eventsCollection } = await connectToMongoDB();
 
     app.locals.db = db;
     app.locals.usersCollection = usersCollection;
     app.locals.eventsCollection = eventsCollection;
 
-    app.listen(PORT, () => {
-      console.log(`Travel Events Server running on port ${PORT}`);
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server running on port ${PORT}`);
     });
   } catch (error) {
     console.error("Server startup failed:", error);
