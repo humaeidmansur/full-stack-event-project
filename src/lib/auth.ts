@@ -32,11 +32,16 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     },
   },
+
   account: {
     accountLinking: {
       enabled: true,
       trustedProviders: ["google"],
     },
   },
-  trustedOrigins: [process.env.FRONTEND_URL || "http://localhost:3000"],
+
+  trustedOrigins: [
+    "https://full-stack-event-project.vercel.app",
+    "http://localhost:3000",
+  ],
 });
