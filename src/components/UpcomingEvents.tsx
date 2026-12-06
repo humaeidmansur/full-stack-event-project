@@ -51,15 +51,14 @@ export default function UpcomingEvents() {
           </Link>
         </div>
 
-        {/* Loading Skeleton */}
+        {/* Loading Animation */}
         {loading && (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((item) => (
-              <div
-                key={item}
-                className="h-72 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"
-              />
-            ))}
+          <div className="flex min-h-[40vh] items-center justify-center gap-3">
+            <span className="loading loading-infinity loading-xs"></span>
+            <span className="loading loading-infinity loading-sm"></span>
+            <span className="loading loading-infinity loading-md"></span>
+            <span className="loading loading-infinity loading-lg"></span>
+            <span className="loading loading-infinity loading-xl"></span>
           </div>
         )}
 
