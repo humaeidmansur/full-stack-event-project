@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { useSession } from "../../../lib/auth-client";
+import { useSession, getAuthToken } from "../../../lib/auth-client";
 import {
   MapPin,
   CalendarDays,
@@ -110,11 +110,22 @@ function EventDetailsContent() {
       setJoining(true);
       setJoinMessage("");
 
+      const token = await getAuthToken();
+
+      if (!token) {
+        throw new Error(
+          "Authentication token is required. Please log in again."
+        );
+      }
+
       const response = await fetch(
         `${API_URL}/events/${eventId}/join`,
         {
           method: "POST",
           credentials: "include",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
